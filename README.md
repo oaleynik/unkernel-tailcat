@@ -1,21 +1,25 @@
-# unkernel × Ghostty Playground
+# unkernel-tailcat
 
 A lightweight, self-hosted browser playground that boots **Debian 13 on a real Linux 7.x kernel** inside your browser tab, rendered with **Ghostty** (Tokyo Night theme) and connected to the internet privately through **Tailcat** (end-to-end WireGuard straight to your own machine).
 
 **Live demo:** [https://unkernel.oaleinyk.xyz](https://unkernel.oaleinyk.xyz)
 
+> **How is this different from the official `unkernel` demo ([unkernel.dev](https://unkernel.dev))?**
+>
+> - **Private WireGuard networking instead of a public Wisp relay:** `unkernel.dev` routes guest traffic through a hosted Wisp proxy (`wss://wisp.pi0.io:6680/`) that only accepts `unkernel.dev`/`localhost` origins and sees destination metadata and plain HTTP. This project replaces it with **[Tailcat](https://github.com/tailscale/tailcat)** compiled to WebAssembly (`js/wasm`), opening an **end-to-end WireGuard tunnel directly to your own machine** (`tailcat serve exit-node`) — works from any domain, with no third-party proxy inspecting your traffic and no Tailscale account needed.
+> - **Ghostty terminal instead of a browser desktop:** Instead of a full React/Tailwind/Wayland desktop shell with `wterm`, this is a minimal single-terminal Vite + vanilla TypeScript app using **[Ghostty (`ghostty-web`)](https://github.com/coder/ghostty-web)** with the Tokyo Night palette.
+> - **Cloudflare Workers + R2 hosting:** Serves the app from Workers Static Assets while streaming the 74 MB Debian image (with HTTP `206 Partial Content` range requests) and 26 MB Tailcat WASM directly from R2.
+
 ---
 
-## How this differs from the official `unkernel` demo (`unkernel.dev`)
+## Comparison at a glance
 
-The official [unkernel.dev](https://unkernel.dev) showcase is a full browser desktop environment. This playground takes a different, stripped-down approach focused on simplicity, terminal fidelity, and private networking:
-
-| Area | Official `unkernel.dev` | This Playground |
+| Area | Official `unkernel.dev` | `unkernel-tailcat` |
 | --- | --- | --- |
 | **UI & Stack** | Full desktop window manager built with React, Tailwind CSS, Nitro, and Wayland (`wland`) | Single full-screen terminal built with **Vite 8 + vanilla TypeScript** — easy to read, hack, and embed |
 | **Terminal Emulator** | `wterm` (or `xterm.js` in simple examples) | **[Ghostty (`ghostty-web`)](https://github.com/coder/ghostty-web)** — Ghostty's native Zig VT100/ANSI parser compiled to WebAssembly with the Tokyo Night palette |
-| **Guest Networking** | Public **Wisp** WebSocket relay (`wss://wisp.pi0.io:6680/`), which only accepts `unkernel.dev`/`localhost` origins and sees destination metadata & plain HTTP | **[Tailcat](https://github.com/tailscale/tailcat) (`js/wasm`)** — opens an end-to-end WireGuard tunnel over DERP straight to your own machine (`tailcat serve exit-node`). Works from any domain, with no third-party proxy inspecting your DNS/HTTP traffic and no Tailscale account needed *(Wisp and Offline modes are still selectable)* |
-| **Hosting Architecture** | Self-hosted Nitro server | **Cloudflare Workers + R2** — static assets served from the edge while the 74 MB Debian image (with `206 Partial Content` range streaming) and 26 MB Tailcat WASM stream directly from R2 |
+| **Guest Networking** | Public **Wisp** WebSocket relay (`wss://wisp.pi0.io:6680/`) | **[Tailcat](https://github.com/tailscale/tailcat) (`js/wasm`)** — E2E WireGuard tunnel to your own machine *(Wisp and Offline modes are still selectable)* |
+| **Hosting Architecture** | Self-hosted Nitro server | **Cloudflare Workers + R2** — edge static assets + R2 byte-range streaming for files >25 MiB |
 
 ---
 

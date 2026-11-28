@@ -168,21 +168,28 @@ async function main(): Promise<void> {
     return;
   }
 
-  // Restore saved Tailcat exit-node address into both toolbar and onboarding inputs.
+  const isValidTailcatToken = (value: string): boolean => /^tc[A-Za-z0-9_-]{10,}$/.test(value);
+
+  // Restore saved Tailcat exit-node token only if a valid one is stored in localStorage;
+  // otherwise explicitly clear both inputs so browser form restoration/autofill never prefills them.
+  let savedAddr = "";
   try {
-    const savedAddr = window.localStorage.getItem(TAILCAT_ADDR_STORAGE_KEY);
-    if (savedAddr) {
-      optTailcatAddr.value = savedAddr;
-      onboardingAddr.value = savedAddr;
+    const raw = window.localStorage.getItem(TAILCAT_ADDR_STORAGE_KEY)?.trim() ?? "";
+    if (isValidTailcatToken(raw)) {
+      savedAddr = raw;
+    } else if (raw) {
+      window.localStorage.removeItem(TAILCAT_ADDR_STORAGE_KEY);
     }
   } catch {
     // Ignore storage errors.
   }
+  optTailcatAddr.value = savedAddr;
+  onboardingAddr.value = savedAddr;
 
   const persistTailcatAddr = (value: string) => {
     const trimmed = value.trim();
     try {
-      if (trimmed) {
+      if (isValidTailcatToken(trimmed)) {
         window.localStorage.setItem(TAILCAT_ADDR_STORAGE_KEY, trimmed);
       } else {
         window.localStorage.removeItem(TAILCAT_ADDR_STORAGE_KEY);
@@ -205,12 +212,10 @@ async function main(): Promise<void> {
   optTailcatAddr.addEventListener("input", () => {
     onboardingAddr.value = optTailcatAddr.value;
     syncNetUi();
-    persistTailcatAddr(optTailcatAddr.value);
   });
   onboardingAddr.addEventListener("input", () => {
     optTailcatAddr.value = onboardingAddr.value;
     syncNetUi();
-    persistTailcatAddr(onboardingAddr.value);
   });
 
   let vm: KernelHandle | null = null;
@@ -457,11 +462,13 @@ async function main(): Promise<void> {
   optTailcatAddr.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
+      persistTailcatAddr(optTailcatAddr.value);
       void boot();
     }
   });
 
   btnReboot.addEventListener("click", () => {
+    persistTailcatAddr(optTailcatAddr.value);
     void boot();
   });
 

@@ -32,10 +32,15 @@
               id="opt-tailcat-addr"
               class="addr-input"
               type="text"
+              value=""
               placeholder="Paste tc… from tailcat serve"
               spellcheck="false"
               autocomplete="off"
-              title="Tailcat exit-node address (press Enter to connect & reboot)"
+              data-1p-ignore
+              data-lpignore="true"
+              data-form-type="other"
+              aria-label="Tailcat exit-node token"
+              title="Tailcat exit-node token (press Enter to connect & reboot)"
             />
             <details class="help-popover" id="tailcat-help">
               <summary class="btn btn-icon" title="How to run Tailcat on your machine" aria-label="Tailcat setup instructions">
@@ -210,16 +215,20 @@
 
               <li>
                 <div class="step-title">Paste the printed <code>tc…</code> address to boot Debian</div>
-                <form id="onboarding-form" class="onboarding-form">
+                <form id="onboarding-form" class="onboarding-form" autocomplete="off">
                   <input
                     id="onboarding-addr"
                     class="onboarding-input"
                     type="text"
+                    value=""
                     placeholder="tc…"
                     spellcheck="false"
                     autocomplete="off"
+                    data-1p-ignore
+                    data-lpignore="true"
+                    data-form-type="other"
                     required
-                    aria-label="Tailcat exit-node address"
+                    aria-label="Tailcat exit-node token"
                   />
                   <button id="btn-start-tailcat" type="submit" class="btn btn-primary btn-lg">
                     Connect &amp; Boot Debian

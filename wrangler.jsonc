@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "unkernel-ghostty",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-28",
+  "routes": [
+    {
+      "pattern": "unkernel.oaleinyk.xyz",
+      "custom_domain": true
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/distros/*",
+      "/tailcat/tailcat.wasm",
+      "/derpmap.json"
+    ]
+  },
+  "r2_buckets": [
+    {
+      "binding": "ASSETS_BUCKET",
+      "bucket_name": "unkernel-ghostty-assets"
+    }
+  ]
+}

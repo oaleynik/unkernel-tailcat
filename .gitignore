@@ -1,0 +1,32 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+.unkernel-cache
+.wrangler
+
+# Large reproducible build/downloaded assets (hosted on R2 in production;
+# regenerate locally with `npm run fetch:debian` and `npm run build:tailcat-wasm`)
+public/distros/*.erofs
+public/tailcat/tailcat.wasm
+public/tailcat/wasm_exec.js
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

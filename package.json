@@ -1,0 +1,23 @@
+{
+  "name": "unkernel-ghostty-playground",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "fetch:debian": "node scripts/fetch-distro.mjs debian",
+    "build:tailcat-wasm": "node scripts/build-tailcat-wasm.mjs",
+    "exit-node": "go -C tailcat-bridge run ./exitnode",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "ghostty-web": "latest",
+    "unkernel": "latest"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  }
+}

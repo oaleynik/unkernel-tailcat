@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>unkernel × Ghostty Playground</title>
+  </head>
+  <body>
+    <div class="app">
+      <header class="toolbar">
+        <div class="toolbar-group brand-group">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">⌘</span>
+            <h1>unkernel <span class="brand-sep">×</span> Ghostty</h1>
+          </div>
+          <span id="status-pill" class="pill pill-idle" role="status" aria-live="polite">
+            Initializing…
+          </span>
+        </div>
+
+        <div class="toolbar-group controls-group">
+          <div class="net-controls">
+            <label class="select-label" for="opt-net-mode">Net</label>
+            <select id="opt-net-mode" class="select" title="Guest network backend">
+              <option value="tailcat" selected>Tailcat (E2E)</option>
+              <option value="wisp">Wisp</option>
+              <option value="off">Off</option>
+            </select>
+            <input
+              id="opt-tailcat-addr"
+              class="addr-input"
+              type="text"
+              placeholder="Paste tc… from tailcat serve"
+              spellcheck="false"
+              autocomplete="off"
+              title="Tailcat exit-node address (press Enter to connect & reboot)"
+            />
+            <details class="help-popover" id="tailcat-help">
+              <summary class="btn btn-icon" title="How to run Tailcat on your machine" aria-label="Tailcat setup instructions">
+                ?
+              </summary>
+              <div class="help-panel">
+                <h2>Connect your own network via Tailcat</h2>
+                <p>
+                  Browsers cannot open raw TCP sockets. <strong>Tailcat</strong> creates an
+                  end-to-end WireGuard tunnel from this browser tab straight to your machine — no
+                  Tailscale account, open firewall ports, or third-party proxy required.
+                </p>
+
+                <h3>1. Install the <code>tailcat</code> CLI</h3>
+                <div class="cmd-row">
+                  <code>brew install tailcat</code>
+                  <button type="button" class="btn-copy" data-copy="brew install tailcat">Copy</button>
+                </div>
+                <p class="help-note">
+                  Other platforms:
+                  <code>scoop install tailcat</code> (Windows),
+                  <code>sudo snap install tailcat</code> (Linux),
+                  <code>go install github.com/tailscale/tailcat/cmd/tailcat@latest</code>, or
+                  <a href="https://github.com/tailscale/tailcat/releases" target="_blank" rel="noopener noreferrer">
+                    prebuilt binaries
+                  </a>.
+                </p>
+
+                <h3>2. Start an exit node on your machine</h3>
+                <div class="cmd-row">
+                  <code>tailcat serve --full-address --log exit-node</code>
+                  <button
+                    type="button"
+                    class="btn-copy"
+                    data-copy="tailcat serve --full-address --log exit-node"
+                  >
+                    Copy
+                  </button>
+                </div>
+                <p class="help-note">
+                  Or via Docker:
+                  <code>docker run --rm -i ghcr.io/tailscale/tailcat:latest serve --full-address --log exit-node</code>
+                </p>
+
+                <h3>3. Paste the <code>tc…</code> address</h3>
+                <p class="help-note">
+                  Copy the <code>tc…</code> address printed by <code>tailcat</code>, paste it into
+                  the toolbar box, and press <strong>Enter</strong>. All Debian TCP &amp; DNS
+                  traffic will exit directly from your machine.
+                </p>
+              </div>
+            </details>
+          </div>
+
+          <label class="toggle" title="Run the Linux kernel in a dedicated Web Worker (used when Net is Wisp/Off; Tailcat uses inline mode)">
+            <input id="opt-worker" type="checkbox" checked />
+            <span>Worker + SMP</span>
+          </label>
+
+          <label class="toggle" title="Persist /data in IndexedDB across reloads">
+            <input id="opt-persist" type="checkbox" checked />
+            <span>Persist /data</span>
+          </label>
+
+          <label class="toggle" title="Show raw Linux kernel boot messages">
+            <input id="opt-klogs" type="checkbox" checked />
+            <span>Kernel logs</span>
+          </label>
+
+          <details class="settings-popover">
+            <summary class="btn btn-secondary">Options</summary>
+            <div class="settings-panel">
+              <label class="field">
+                <span>Distro image URL (<code>.erofs</code>; blank = BusyBox)</span>
+                <input
+                  id="opt-distro"
+                  type="text"
+                  value="/distros/debian.erofs"
+                  placeholder="/distros/debian.erofs"
+                  autocomplete="off"
+                />
+              </label>
+              <label class="field">
+                <span>Custom Wisp proxy URL (blank = default on localhost)</span>
+                <input
+                  id="opt-wisp"
+                  type="url"
+                  placeholder="wss://your-wisp-server/"
+                  autocomplete="off"
+                />
+              </label>
+              <label class="field">
+                <span>Startup command (optional)</span>
+                <input
+                  id="opt-startup"
+                  type="text"
+                  placeholder="e.g. uname -a"
+                  autocomplete="off"
+                />
+              </label>
+              <div class="settings-actions">
+                <button id="btn-reset-disk" type="button" class="btn btn-danger">
+                  Reset /data disk
+                </button>
+                <button id="btn-apply-reboot" type="button" class="btn btn-primary">
+                  Apply &amp; Reboot
+                </button>
+              </div>
+            </div>
+          </details>
+
+          <button id="btn-clear" type="button" class="btn btn-secondary">Clear</button>
+          <button id="btn-reboot" type="button" class="btn btn-primary">Reboot</button>
+        </div>
+      </header>
+
+      <main class="stage">
+        <div id="terminal-container" class="terminal-container" aria-label="Linux terminal"></div>
+      </main>
+
+      <footer class="statusbar">
+        <div class="status-left">
+          <span id="meta-env" class="meta-item">Checking browser…</span>
+          <span id="meta-stats" class="meta-item"></span>
+        </div>
+
+        <div class="status-right">
+          <span class="quick-label">Quick run:</span>
+          <button type="button" class="chip" data-cmd="cat /etc/os-release">os-release</button>
+          <button type="button" class="chip" data-cmd="uname -a">uname -a</button>
+          <button type="button" class="chip" data-cmd="free -m">free -m</button>
+          <button type="button" class="chip" data-cmd="ls -la /mnt/playground && cat /mnt/playground/README.txt">
+            /mnt/playground
+          </button>
+          <button type="button" class="chip" data-cmd="sudo apt-get update">apt update</button>
+          <span id="meta-size" class="meta-item meta-mono">--×--</span>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -154,6 +154,88 @@
 
       <main class="stage">
         <div id="terminal-container" class="terminal-container" aria-label="Linux terminal"></div>
+
+        <section id="onboarding" class="onboarding" aria-labelledby="onboarding-title">
+          <div class="onboarding-card">
+            <div class="onboarding-header">
+              <span class="onboarding-badge">Debian 13 · Linux 7.x in WebAssembly · Ghostty</span>
+              <h2 id="onboarding-title">Connect your own network with Tailcat</h2>
+              <p class="onboarding-lead">
+                Web browsers cannot open raw TCP or UDP sockets, so a Linux VM inside a browser tab
+                needs a tunnel for <code>apt</code>, <code>curl</code>, and DNS. Instead of sending
+                your traffic through a shared third-party proxy, this playground uses
+                <strong>Tailcat</strong> to open an <strong>end-to-end WireGuard tunnel</strong>
+                directly from your browser to your own machine — no Tailscale account and no open
+                firewall ports required.
+              </p>
+            </div>
+
+            <div id="onboarding-unsupported" class="onboarding-alert" hidden></div>
+
+            <ol class="onboarding-steps">
+              <li>
+                <div class="step-title">Install the <code>tailcat</code> CLI on your machine</div>
+                <div class="cmd-row">
+                  <code>brew install tailcat</code>
+                  <button type="button" class="btn-copy" data-copy="brew install tailcat">Copy</button>
+                </div>
+                <p class="help-note">
+                  Other platforms:
+                  <code>scoop install tailcat</code> (Windows),
+                  <code>sudo snap install tailcat</code> (Linux),
+                  <code>go install github.com/tailscale/tailcat/cmd/tailcat@latest</code>, or
+                  <a href="https://github.com/tailscale/tailcat/releases" target="_blank" rel="noopener noreferrer">
+                    prebuilt binaries
+                  </a>.
+                </p>
+              </li>
+
+              <li>
+                <div class="step-title">Start an exit node in your terminal</div>
+                <div class="cmd-row">
+                  <code>tailcat serve --full-address --log exit-node</code>
+                  <button
+                    type="button"
+                    class="btn-copy"
+                    data-copy="tailcat serve --full-address --log exit-node"
+                  >
+                    Copy
+                  </button>
+                </div>
+                <p class="help-note">
+                  Or with Docker:
+                  <code>docker run --rm -i ghcr.io/tailscale/tailcat:latest serve --full-address --log exit-node</code>
+                </p>
+              </li>
+
+              <li>
+                <div class="step-title">Paste the printed <code>tc…</code> address to boot Debian</div>
+                <form id="onboarding-form" class="onboarding-form">
+                  <input
+                    id="onboarding-addr"
+                    class="onboarding-input"
+                    type="text"
+                    placeholder="tc…"
+                    spellcheck="false"
+                    autocomplete="off"
+                    required
+                    aria-label="Tailcat exit-node address"
+                  />
+                  <button id="btn-start-tailcat" type="submit" class="btn btn-primary btn-lg">
+                    Connect &amp; Boot Debian
+                  </button>
+                </form>
+              </li>
+            </ol>
+
+            <div class="onboarding-footer">
+              <span>All traffic is WireGuard-encrypted directly to your host.</span>
+              <button id="btn-boot-offline" type="button" class="btn-link">
+                Boot offline without Tailcat →
+              </button>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer class="statusbar">

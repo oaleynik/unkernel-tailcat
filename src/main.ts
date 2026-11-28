@@ -73,6 +73,13 @@ const btnResetDisk = requireElement<HTMLButtonElement>("btn-reset-disk");
 const btnApplyReboot = requireElement<HTMLButtonElement>("btn-apply-reboot");
 const settingsPopover = document.querySelector<HTMLDetailsElement>(".settings-popover");
 
+const onboarding = requireElement<HTMLElement>("onboarding");
+const onboardingForm = requireElement<HTMLFormElement>("onboarding-form");
+const onboardingAddr = requireElement<HTMLInputElement>("onboarding-addr");
+const onboardingUnsupported = requireElement<HTMLDivElement>("onboarding-unsupported");
+const btnStartTailcat = requireElement<HTMLButtonElement>("btn-start-tailcat");
+const btnBootOffline = requireElement<HTMLButtonElement>("btn-boot-offline");
+
 type PillKind = "idle" | "running" | "error";
 
 function setStatus(text: string, kind: PillKind): void {
@@ -151,21 +158,39 @@ async function main(): Promise<void> {
 
   if (!support.ok) {
     setStatus("Browser unsupported", "error");
-    term.writeln("\x1b[1;31munkernel cannot boot in this browser:\x1b[0m\r\n");
-    for (const problem of support.problems) {
-      term.writeln(`  • ${problem}`);
-    }
-    term.writeln("\r\nRequires a browser with WebAssembly JSPI (Chrome/Edge 137+, Firefox 153+, Safari 27+).");
+    onboardingUnsupported.hidden = false;
+    onboardingUnsupported.textContent =
+      `unkernel cannot boot in this browser (${support.problems.join("; ")}). ` +
+      "Requires WebAssembly JSPI: Chrome/Edge 137+, Firefox 153+, or Safari 27+.";
+    btnStartTailcat.disabled = true;
+    btnBootOffline.disabled = true;
+    btnReboot.disabled = true;
     return;
   }
 
-  // Restore saved Tailcat exit-node address if present.
+  // Restore saved Tailcat exit-node address into both toolbar and onboarding inputs.
   try {
     const savedAddr = window.localStorage.getItem(TAILCAT_ADDR_STORAGE_KEY);
-    if (savedAddr) optTailcatAddr.value = savedAddr;
+    if (savedAddr) {
+      optTailcatAddr.value = savedAddr;
+      onboardingAddr.value = savedAddr;
+    }
   } catch {
     // Ignore storage errors.
   }
+
+  const persistTailcatAddr = (value: string) => {
+    const trimmed = value.trim();
+    try {
+      if (trimmed) {
+        window.localStorage.setItem(TAILCAT_ADDR_STORAGE_KEY, trimmed);
+      } else {
+        window.localStorage.removeItem(TAILCAT_ADDR_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors.
+    }
+  };
 
   const syncNetUi = () => {
     const mode = optNetMode.value as NetMode;
@@ -178,17 +203,14 @@ async function main(): Promise<void> {
   syncNetUi();
   optNetMode.addEventListener("change", syncNetUi);
   optTailcatAddr.addEventListener("input", () => {
+    onboardingAddr.value = optTailcatAddr.value;
     syncNetUi();
-    try {
-      const v = optTailcatAddr.value.trim();
-      if (v) {
-        window.localStorage.setItem(TAILCAT_ADDR_STORAGE_KEY, v);
-      } else {
-        window.localStorage.removeItem(TAILCAT_ADDR_STORAGE_KEY);
-      }
-    } catch {
-      // Ignore storage errors.
-    }
+    persistTailcatAddr(optTailcatAddr.value);
+  });
+  onboardingAddr.addEventListener("input", () => {
+    optTailcatAddr.value = onboardingAddr.value;
+    syncNetUi();
+    persistTailcatAddr(onboardingAddr.value);
   });
 
   let vm: KernelHandle | null = null;
@@ -251,6 +273,8 @@ async function main(): Promise<void> {
     const controller = new AbortController();
     bootAbort = controller;
 
+    onboarding.hidden = true;
+    fitAddon.fit();
     term.reset();
     metaStats.textContent = "";
     setStatus("Booting…", "idle");
@@ -480,7 +504,29 @@ async function main(): Promise<void> {
     });
   }
 
-  await boot();
+  onboardingForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const addr = onboardingAddr.value.trim();
+    if (!addr) {
+      onboardingAddr.focus();
+      return;
+    }
+    optNetMode.value = "tailcat";
+    optTailcatAddr.value = addr;
+    syncNetUi();
+    persistTailcatAddr(addr);
+    void boot();
+  });
+
+  btnBootOffline.addEventListener("click", () => {
+    optNetMode.value = "off";
+    syncNetUi();
+    void boot();
+  });
+
+  // Wait for the user to enter a Tailcat node address (or choose offline boot) before booting.
+  setStatus("Waiting for Tailcat address…", "idle");
+  onboardingAddr.focus();
 }
 
 void main().catch((err) => {
